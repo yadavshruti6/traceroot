@@ -879,7 +879,12 @@ def transform_otel_to_clickhouse(
 
                 # Extract span name; for tool spans prefer the actual tool name over
                 # generic instrumentation names like "running tool" (pydantic-ai).
-                span_name = otel_span.get("name", "unknown")
+                # `name` is a non-nullable String on both spans and traces, so a
+                # missing, null (`"name": null` — .get's default does not apply
+                # to a present-but-null key), or empty name falls back to
+                # "unknown", and a non-string name is coerced via str_attr the
+                # same way the tool-name override below already is.
+                span_name = str_attr(otel_span.get("name")) or "unknown"
                 if span_kind == SpanKind.TOOL:
                     tool_name = span_attrs.get("gen_ai.tool.name") or span_attrs.get("tool.name")
                     if tool_name:
